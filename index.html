@@ -256,7 +256,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
     <div class="logo-icon"><img src="logo-aromitalia.jpg" alt="Aromitalia"></div>
     <div class="logo-text">
       <h1>Gestión de RRHH</h1>
-      <p>Capacitación · Perfiles · Desempeño · Organigrama</p>
+      <p>Formación · Perfiles · Desempeño · Organigrama</p>
     </div>
   </div>
   <div class="header-right">
@@ -273,7 +273,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
 
 <div class="tabs">
   <button class="tab active" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
-  <button class="tab" onclick="switchTab('plan',this)">📋 Plan</button>
+  <button class="tab" onclick="switchTab('plan',this)">📋 Plan de Formación</button>
   <button class="tab" onclick="switchTab('areas',this)">🏢 Áreas</button>
   <button class="tab" onclick="switchTab('personas',this)">👤 Personas</button>
   <button class="tab" onclick="switchTab('calendario',this)">📅 Calendario</button>
@@ -299,7 +299,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
 
 <div class="tc" id="tab-plan">
   <div class="sh">
-    <span class="st">Plan de Capacitación <span id="planYear" style="color:var(--accent)"></span> <span style="font-size:11px;font-weight:500;color:var(--muted);margin-left:6px">PL RH 004 Rev.07</span></span>
+    <span class="st">Plan de Formación <span id="planYear" style="color:var(--accent)"></span> <span style="font-size:11px;font-weight:500;color:var(--muted);margin-left:6px">PL RH 004 Rev.07</span></span>
     <div class="sa">
       <button class="btn btn-p btn-sm" onclick="openAddCap()">＋ Nueva capacitación</button>
       <button class="btn btn-g btn-sm" onclick="exportCSV()">⬇ CSV</button>
@@ -419,7 +419,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
         <button class="btn btn-g btn-sm" onclick="exportJSON()">⬇ Backup completo (JSON)</button>
         <button class="btn btn-g btn-sm" onclick="document.getElementById('impFile').click()">⬆ Importar backup (JSON)</button>
         <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJSON(this)">
-        <button class="btn btn-g btn-sm" onclick="exportCSV()">⬇ Plan actual (CSV)</button>
+        <button class="btn btn-g btn-sm" onclick="exportCSV()">⬇ Plan de Formación actual (CSV)</button>
       </div>
     </div>
     <div class="dms">
@@ -605,6 +605,14 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
   </div>
 </div>
 
+<!-- MODAL: Ficha de persona -->
+<div class="mo" id="mFicha">
+  <div class="modal pd-modal" style="width:1100px;max-width:96vw">
+    <div class="mh"><h3 id="fichaTitle">👤 Ficha</h3><div style="display:flex;gap:8px;align-items:center"><button class="btn btn-g btn-sm" id="fichaVerPlan">📋 Ver en Plan de Formación</button><button class="mc" onclick="cm('mFicha')">✕</button></div></div>
+    <div id="fichaBody"></div>
+  </div>
+</div>
+
 <!-- MODAL: Perfil de puesto -->
 <div class="mo" id="mPdPerfil">
   <div class="modal pd-modal">
@@ -687,11 +695,11 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
     </fieldset>
 
     <fieldset class="pd-fs"><legend>B. Capacitaciones realizadas y su eficacia <span class="badge blu" id="pdWB"></span></legend>
-      <p class="pd-hint">Se traen del Plan (realizadas por la persona o para todo el personal en el período). Eficaz = 4 · Parcialmente eficaz = 2,5 · No eficaz = 1 · Pendiente / en seguimiento = no suma.</p>
+      <p class="pd-hint">Se traen del Plan de Formación (realizadas por la persona o para todo el personal en el período). Eficaz = 4 · Parcialmente eficaz = 2,5 · No eficaz = 1 · Pendiente / en seguimiento = no suma.</p>
       <div id="pde_caps"></div>
       <div class="pd-acts">
         <button class="btn btn-g btn-sm" onclick="pdAddCap()">＋ Agregar a mano</button>
-        <button class="btn btn-g btn-sm" onclick="pdTraerCaps(true)">↻ Traer del Plan de Capacitación</button>
+        <button class="btn btn-g btn-sm" onclick="pdTraerCaps(true)">↻ Traer del Plan de Formación</button>
       </div>
     </fieldset>
 
@@ -918,16 +926,26 @@ function renderKPIs(){
   const uniq=new Set(rows.map(r=>r.Participantes).filter(p=>p&&!p.toLowerCase().includes('todo')&&!p.toLowerCase().includes('personal'))).size;
   const rep=rows.filter(r=>r.reprogramada).length;
   const col=pct>=70?'var(--green)':pct>=40?'var(--yellow)':'var(--red)';
+  const ef=efStats(rows),efCol=ef.pct==null?'var(--muted)':ef.pct>=80?'var(--green)':ef.pct>=60?'var(--yellow)':'var(--red)';
   document.getElementById('kpiGrid').innerHTML=[
-    {l:'Total cap.',v:t,s:`plan ${AY}`,c:'var(--accent)'},
+    {l:'Total cap.',v:t,s:`Plan de Formación ${AY}`,c:'var(--accent)'},
     {l:'Realizadas',v:d,s:`${pct}% completado`,c:'var(--green)'},
     {l:'Pendientes',v:t-d,s:'por realizar',c:'var(--muted)'},
     {l:'Críticas pend.',v:alt,s:'Alta sin realizar',c:'var(--red)'},
     {l:'% Cumplimiento',v:pct+'%',s:`${d} de ${t}`,c:col},
     {l:'Reprogramadas',v:rep,s:'cambio de mes',c:'var(--orange)'},
+    {l:'Eficacia capacitaciones',v:ef.pct==null?'—':ef.pct+'%',s:ef.ev?`${ef.ok} eficaces de ${ef.ev} evaluadas`:'sin evaluaciones aún',c:efCol},
+    {l:'Eficacia pend. de evaluar',v:ef.pend,s:'realizadas sin resultado',c:ef.pend?'var(--orange)':'var(--green)'},
     {l:'Participantes',v:uniq,s:'únicos en el plan',c:'var(--accent2)'},
   ].map(k=>`<div class="kc" style="--kc:${k.c}"><div class="kl">${k.l}</div><div class="kv">${k.v}</div><div class="ks">${k.s}</div></div>`).join('');
 }
+
+// Eficacia: % eficaces sobre capacitaciones realizadas con eficacia evaluada (Eficaz / No Eficaz)
+function efRes(r){const x=String(r.Resultado||'').toLowerCase();return /no eficaz|ineficaz/.test(x)?'no':/^eficaz/.test(x)?'si':/seguim/.test(x)?'seg':'';}
+function efStats(rows){const real=rows.filter(r=>r.Mes_realizada),ok=real.filter(r=>efRes(r)==='si').length,no=real.filter(r=>efRes(r)==='no').length,ev=ok+no;
+  return {real:real.length,ok,no,ev,seg:real.filter(r=>efRes(r)==='seg').length,pend:real.filter(r=>!efRes(r)||efRes(r)==='seg').length,pct:ev?Math.round(ok/ev*100):null};}
+function bEf(r){const e=efRes(r);if(!r.Mes_realizada)return'<span style="color:var(--muted)">—</span>';
+  return e==='si'?'<span class="badge bg">✓ Eficaz</span>':e==='no'?'<span class="badge ba">✕ No eficaz</span>':e==='seg'?'<span class="badge bm">En seguimiento</span>':'<span class="badge blu">Pend. evaluar</span>';}
 
 // ══════════════════════════════════
 // ALERTAS
@@ -941,6 +959,8 @@ function renderAlertas(){
     const em=rows.filter(r=>NM(r.Mes_programada)===mesAct&&!r.Mes_realizada);
     if(em.length)al.push({c:'aw',m:`📅 <strong>${em.length} capacitaciones</strong> programadas para ${CM(mesAct)} sin marcar como realizadas.`});
   }
+  const efp=rows.filter(r=>r.Mes_realizada&&!efRes(r)).length;
+  if(efp)al.push({c:'aw',m:`🎯 <strong>${efp} capacitaciones realizadas</strong> todavía no tienen evaluada la eficacia.`});
   document.getElementById('alertas').innerHTML=al.map(a=>`<div class="alert ${a.c}" style="margin-bottom:10px"><span>${a.m}</span></div>`).join('');
 }
 
@@ -1079,8 +1099,9 @@ function renderPersonas(){
   document.getElementById('personGrid').innerHTML=ps.map(p=>{
     const pr=rows.filter(r=>r.Participantes===p.nombre),t=pr.length,d=pr.filter(r=>r.Mes_realizada).length;
     const pct=t>0?Math.round(d/t*100):0,col=pct>=70?'var(--green)':pct>=30?'var(--yellow)':'var(--red)';
-    return`<div class="pcard ${p.activo?'':'pinactive'}" onclick="filterByPerson('${p.nombre}')">
+    return`<div class="pcard ${p.activo?'':'pinactive'}" onclick="openFicha('${p._id}')" title="Ver ficha e historial completo">
       <div class="pca">
+        <button class="btn btn-g btn-xs" onclick="event.stopPropagation();filterByPerson('${pdEsc(p.nombre).replace(/'/g,"\\'")}')" title="Ver en el Plan de Formación">📋</button>
         <button class="btn btn-g btn-xs" onclick="event.stopPropagation();editPerson('${p._id}')" title="Editar">✏️</button>
         <button class="btn btn-d btn-xs" onclick="event.stopPropagation();togPerson('${p._id}')" title="${p.activo?'Dar de baja':'Reactivar'}">${p.activo?'⛔':'✅'}</button>
       </div>
@@ -1092,6 +1113,60 @@ function renderPersonas(){
   }).join('')||`<div class="es"><div class="ei">👤</div><p>Sin personas</p></div>`;
 }
 
+// ── FICHA DE PERSONA: historial completo (todos los años) ──
+function fichaCaps(nombre){
+  const nom=pdN(nombre),out=[];
+  Object.keys(DB.years||{}).map(Number).sort((a,b)=>b-a).forEach(y=>{
+    (DB.years[y]||[]).filter(r=>r&&r.Tema).forEach(r=>{
+      const propia=pdN(r.Participantes)===nom,gral=!propia&&/todo|personal/.test(pdN(r.Participantes));
+      if(propia||gral)out.push({...r,_anio:y,_gral:gral});
+    });
+  });
+  const mi=m=>{const i=MESES.indexOf(NM(m));return i<0?-1:i;};
+  return out.sort((a,b)=>b._anio-a._anio||mi(b.Mes_realizada||b.Mes_programada)-mi(a.Mes_realizada||a.Mes_programada));
+}
+function openFicha(id){
+  const p=(DB.personas||[]).find(x=>x._id===id); if(!p)return;
+  const e=pdEsc, caps=fichaCaps(p.nombre), evs=((typeof PD!=='undefined'&&PD.evals)||[]).filter(v=>pdN(v.empleado)===pdN(p.nombre)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const perfil=((typeof PD!=='undefined'&&PD.perfiles)||[]).find(x=>pdN(x.titulo)===pdN(p.puesto));
+  const real=caps.filter(r=>r.Mes_realizada).length, ef=efStats(caps), ult=evs.find(v=>v.resumen&&v.resumen.total!=null);
+  const colP=x=>x==null?'var(--muted)':x>=70?'var(--green)':x>=50?'var(--orange)':'var(--red)';
+  const kp=[['Capacitaciones',caps.length,'todos los años','var(--accent)'],['Realizadas',real,caps.length?Math.round(real/caps.length*100)+'% del total':'—','var(--green)'],
+    ['Eficacia',ef.pct==null?'—':ef.pct+'%',ef.ev?`${ef.ok} de ${ef.ev} evaluadas`:'sin evaluar',ef.pct==null?'var(--muted)':ef.pct>=80?'var(--green)':ef.pct>=60?'var(--yellow)':'var(--red)'],
+    ['Pend. eficacia',ef.pend,'realizadas sin resultado',ef.pend?'var(--orange)':'var(--green)'],
+    ['Evaluaciones desempeño',evs.length,ult?'última: '+pdF(ult.resumen.total):'sin evaluaciones','var(--accent2)']];
+  const anios=[...new Set([...caps.map(r=>r._anio),...evs.map(v=>parseInt(v.periodo)).filter(Boolean)])].sort((a,b)=>b-a);
+  const evol=anios.map(y=>{const c=caps.filter(r=>r._anio===y),s=efStats(c),re=c.filter(r=>r.Mes_realizada).length,pc=c.length?Math.round(re/c.length*100):0,
+      v=evs.filter(x=>parseInt(x.periodo)===y&&x.resumen&&x.resumen.total!=null),d=v.length?v[0].resumen.total:null;
+    return `<tr><td><b>${y}</b></td><td style="text-align:center">${c.length}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="pbw" style="flex:1;margin:0"><div class="pbf" style="width:${pc}%;background:${pc>=70?'var(--green)':pc>=30?'var(--yellow)':'var(--red)'}"></div></div><span style="font-size:11px;min-width:56px">${re}/${c.length} · ${pc}%</span></div></td>
+      <td style="text-align:center;color:var(--green)">${s.ok}</td><td style="text-align:center;color:var(--red)">${s.no}</td><td style="text-align:center;color:var(--orange)">${s.pend}</td>
+      <td style="text-align:center;font-weight:600;color:${colP(s.pct)}">${s.pct==null?'—':s.pct+'%'}</td><td style="text-align:center;font-weight:600;color:${colP(d)}">${pdF(d)}</td></tr>`;}).join('');
+  const th='style="text-align:left"';
+  pd$('fichaBody').innerHTML=`
+    <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-bottom:14px">
+      <span>💼 <b style="color:var(--text)">${e(p.puesto||'Sin puesto')}</b></span><span>🏢 ${e(p.area||'Sin área')}</span>
+      <span>${p.activo?'<span class="badge bg">Activo</span>':'<span class="badge ba">Baja</span>'+(p.bajaMotivo?' · '+e(p.bajaMotivo):'')}</span>
+      ${perfil?`<span>📍 ${e(perfil.lugar||'')}</span><button class="btn btn-g btn-xs" onclick="pdImprimirPerfil('${perfil.id}')">🖨 Perfil de puesto</button>`:''}
+    </div>
+    <div class="kpi-grid" style="margin-bottom:16px">${kp.map(([l,v,s2,c])=>`<div class="kc" style="--kc:${c}"><div class="kl">${l}</div><div class="kv">${v}</div><div class="ks">${s2}</div></div>`).join('')}</div>
+    <div class="st" style="margin:4px 0 8px">Evolución año a año</div>
+    <div class="tscroll" style="margin-bottom:18px"><table><thead><tr><th ${th}>Año</th><th>Capac.</th><th ${th}>Realizadas</th><th>Eficaces</th><th>No eficaces</th><th>Pend. eval.</th><th>% Eficacia</th><th>Desempeño</th></tr></thead>
+      <tbody>${evol||'<tr><td colspan="8" style="color:var(--muted)">Sin datos</td></tr>'}</tbody></table></div>
+    <div class="st" style="margin:4px 0 8px">Capacitaciones (${caps.length})</div>
+    <div class="tscroll" style="margin-bottom:18px"><table><thead><tr><th ${th}>Año</th><th ${th}>Tema</th><th>Criticidad</th><th>Modalidad</th><th>Programada</th><th>Realizada</th><th>Eval. eficacia</th><th ${th}>Método</th><th>Resultado</th><th ${th}>Obs.</th></tr></thead>
+      <tbody>${caps.map(r=>`<tr><td>${r._anio}</td><td><b style="color:var(--text)">${e(r.Tema)}</b>${r._gral?' <span class="badge bgr" title="Capacitación para todo el personal">General</span>':''}</td>
+        <td style="text-align:center">${bCrit(r.Criticidad)}</td><td style="text-align:center">${bMod(r.Modalidad)}</td><td style="text-align:center">${r.Mes_programada?CM(r.Mes_programada):'—'}</td>
+        <td style="text-align:center">${bEst(r)}</td><td style="text-align:center">${r.Mes_eficacia?CM(r.Mes_eficacia):'—'}</td><td style="font-size:12px">${e(r.Metodo||'—')}</td>
+        <td style="text-align:center">${bEf(r)}</td><td style="font-size:12px;color:var(--muted)">${e(r.Obs||'')}</td></tr>`).join('')||'<tr><td colspan="10" style="color:var(--muted)">Sin capacitaciones registradas.</td></tr>'}</tbody></table></div>
+    <div class="st" style="margin:4px 0 8px">Evaluaciones de desempeño (${evs.length})</div>
+    <div class="tscroll"><table><thead><tr><th>Fecha</th><th>Período</th><th ${th}>Puesto</th><th>Compet.</th><th>Capac.</th><th>Cultura</th><th>Total</th><th ${th}>Resultado</th><th></th></tr></thead>
+      <tbody>${evs.map(v=>{const r=v.resumen||{};return `<tr><td style="text-align:center">${pdFecha(v.fecha)}</td><td style="text-align:center">${e(v.periodo)}</td><td>${e(v.puestoTitulo||'')}</td>
+        <td style="text-align:center">${pdF(r.comp)}</td><td style="text-align:center">${pdF(r.cap)}</td><td style="text-align:center">${pdF(r.cult)}</td><td style="text-align:center;font-weight:700;color:${colP(r.total)}">${pdF(r.total)}</td>
+        <td>${e(r.resultado||'')}</td><td><button class="btn btn-g btn-xs" onclick="pdImprimirEval('${v.id}')">🖨</button></td></tr>`;}).join('')||'<tr><td colspan="9" style="color:var(--muted)">Sin evaluaciones de desempeño registradas.</td></tr>'}</tbody></table></div>`;
+  pd$('fichaTitle').textContent='👤 '+p.nombre;
+  pd$('fichaVerPlan').onclick=()=>{cm('mFicha');filterByPerson(p.nombre);};
+  om('mFicha'); pd$('mFicha').querySelector('.modal').scrollTop=0;
+}
 function filterByPerson(n){switchTab('plan',null);document.getElementById('si').value=n;renderTable();}
 
 // ══════════════════════════════════
@@ -1388,7 +1463,7 @@ function showConf(title,msg,onOk){
   document.getElementById('cfTitle').textContent=title;document.getElementById('cfMsg').textContent=msg;
   document.getElementById('cfOk').onclick=()=>{cm('mConfirm');onOk();};om('mConfirm');
 }
-function confirmClearYear(){showConf(`¿Borrar plan ${AY}?`,'Se eliminarán todas las capacitaciones de este año.',()=>{DB.years[AY]=[];saveDB();refresh();toast('Plan borrado','i');});}
+function confirmClearYear(){showConf(`¿Borrar Plan de Formación ${AY}?`,'Se eliminarán todas las capacitaciones de este año.',()=>{DB.years[AY]=[];saveDB();refresh();toast('Plan de Formación borrado','i');});}
 function confirmClearAll(){showConf('¿Borrar TODO?','Se elimina todo historial, personas y áreas.',()=>{localStorage.removeItem(SK);location.reload();});}
 
 // ══════════════════════════════════
