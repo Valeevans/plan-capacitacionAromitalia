@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Plan de Capacitación — aromitalia RRHH</title>
+<title>Plan de Capacitación — Aromitalia RRHH</title>
+<link rel="icon" href="logo-aromitalia.jpg">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
 :root{--bg:#0f1117;--surface:#181c27;--surface2:#1f2436;--surface3:#252a3a;--border:#2a3050;--border2:#333d60;--accent:#4f8ef7;--accent2:#7c5cbf;--accent3:#3ecfcf;--green:#22c87a;--red:#f05070;--yellow:#f5c842;--orange:#f5923e;--text:#e8ecf4;--muted:#6b7a9e;--alta:#f05070;--media:#f5c842;--baja:#22c87a;--r:10px;--rl:14px}
@@ -11,7 +12,7 @@
 body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
 header{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;gap:10px;flex-wrap:wrap}
-.logo-block{display:flex;align-items:center;gap:11px}.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.logo-block{display:flex;align-items:center;gap:11px}.logo-icon{height:40px;background:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:4px 10px;flex-shrink:0}.logo-icon img{height:32px;display:block}
 .logo-text h1{font-family:'Syne',sans-serif;font-size:15px;font-weight:800}.logo-text p{font-size:11px;color:var(--muted)}
 .header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .year-selector{display:flex;align-items:center;gap:5px}
@@ -223,9 +224,9 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
 <body>
 <div id="loginScreen" style="position:fixed;inset:0;z-index:9999;background:#0f1117;display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="background:#181c27;border:1px solid #2a3050;border-radius:14px;padding:36px 32px;width:min(380px,100%);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.45)">
-    <div style="width:52px;height:52px;background:linear-gradient(135deg,#4f8ef7,#7c5cbf);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 18px">🎓</div>
+    <div style="background:#fff;border-radius:12px;padding:12px 18px;margin:0 auto 18px;display:inline-block"><img src="logo-aromitalia.jpg" alt="Aromitalia" style="height:46px;display:block"></div>
     <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:#e8ecf6;margin-bottom:4px">Plan de Capacitación · RRHH</div>
-    <div style="font-size:13px;color:#8a93ad;margin-bottom:26px">aromitalia</div>
+    <div style="font-size:13px;color:#8a93ad;margin-bottom:26px">Aromitalia Argentina</div>
     <div style="text-align:left;margin-bottom:14px">
       <label for="loginInput" style="display:block;font-size:12px;color:#8a93ad;font-weight:500;margin-bottom:6px">Contraseña</label>
       <input type="password" id="loginInput" placeholder="Ingresá la contraseña" autocomplete="current-password"
@@ -252,9 +253,9 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
 
 <header>
   <div class="logo-block">
-    <div class="logo-icon">🎓</div>
+    <div class="logo-icon"><img src="logo-aromitalia.jpg" alt="Aromitalia"></div>
     <div class="logo-text">
-      <h1>aromitalia · Plan de Capacitación</h1>
+      <h1>Plan de Capacitación</h1>
       <p>RRHH · Código PL RH 004 Rev.07</p>
     </div>
   </div>
@@ -1735,7 +1736,7 @@ function pdEliminarEval(id){
 }
 
 // ── IMPRESIÓN ──
-function pdCab(t,c,r,f){return `<table class="prt"><tr><td style="width:22%;font-weight:700;font-size:13pt;text-align:center;vertical-align:middle">AROMITALIA</td><td style="vertical-align:middle"><div class="prt-s">Formulario del Sistema de Gestión Integral</div><div class="prt-t">${t}</div></td><td style="width:28%;font-size:9pt">Código: ${c}<br>Rev: ${r}<br>Fecha: ${f}</td></tr></table>`;}
+function pdCab(t,c,r,f){return `<table class="prt"><tr><td style="width:22%;text-align:center;vertical-align:middle"><img src="logo-aromitalia.jpg" alt="Aromitalia" style="max-width:100%;max-height:44px"></td><td style="vertical-align:middle"><div class="prt-s">Formulario del Sistema de Gestión Integral</div><div class="prt-t">${t}</div></td><td style="width:28%;font-size:9pt">Código: ${c}<br>Rev: ${r}<br>Fecha: ${f}</td></tr></table>`;}
 function pdPrint(h,titulo){let d=pd$('pdPrint');if(!d){d=document.createElement('div');d.id='pdPrint';document.body.appendChild(d);}d.innerHTML=h;
   const prev=document.title; if(titulo)document.title=titulo;
   setTimeout(()=>{window.print();if(titulo)setTimeout(()=>{document.title=prev;},500);},60);}
@@ -2011,7 +2012,7 @@ function orgSVGTexto(){return new XMLSerializer().serializeToString(pd$('orgSVG'
 function orgExportarSVG(){const b=new Blob([orgSVGTexto()],{type:'image/svg+xml'});const a=document.createElement('a');a.href=URL.createObjectURL(b);
   a.download=`Organigrama_${ORG_MODO==='nominal'?'Nominal':'Funcional'}_Aromitalia_${new Date().toISOString().slice(0,10)}.svg`;a.click();}
 function orgImprimir(){const w=window.open('','_blank');if(!w){toast('Habilitá las ventanas emergentes para imprimir','e');return;}
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Organigrama ${ORG_MODO} — ${ORG_EMPRESA}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}</style></head><body>${orgSVGTexto()}<script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();}
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Organigrama ${ORG_MODO} — ${ORG_EMPRESA}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}</style></head><body><img src="${new URL('logo-aromitalia.jpg',location.href).href}" style="height:38px;display:block;margin:0 0 6px">${orgSVGTexto()}<script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();}
 
 // ── Integración con el módulo de perfiles ──
 (function(){
