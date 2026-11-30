@@ -128,6 +128,14 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
 .dma{display:flex;gap:7px;flex-wrap:wrap}
 .pinactive{opacity:.55}.pinactive .pname::after{content:' (inactivo)';font-size:10px;color:var(--red);font-weight:400}
 .reprog-note{font-size:10px;color:var(--orange);font-style:italic;margin-left:5px}
+.bny{background:rgba(255,150,60,.15);color:var(--orange)}
+tr.row-moved td{opacity:.55}
+#mRep .modal{width:860px}
+.rp-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.rp-tbl th{position:sticky;top:0;background:var(--surface);text-align:left;font-size:10px;color:var(--muted);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border)}
+.rp-tbl td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.rp-tbl select{padding:4px 6px;font-size:12px}
+.rp-wrap{max-height:46vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:10px 0}
 .toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:9px;font-size:13px;font-weight:600;z-index:9999;transform:translateY(60px);opacity:0;transition:.3s;pointer-events:none}
 .toast.show{transform:translateY(0);opacity:1}
 .ts{background:var(--green);color:#000}.te{background:var(--red);color:#fff}.ti{background:var(--accent);color:#fff}
@@ -302,6 +310,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
     <span class="st">Plan de Formación <span id="planYear" style="color:var(--accent)"></span> <span style="font-size:11px;font-weight:500;color:var(--muted);margin-left:6px">PL RH 004 Rev.07</span></span>
     <div class="sa">
       <button class="btn btn-p btn-sm" onclick="openAddCap()">＋ Nueva capacitación</button>
+      <button class="btn btn-g btn-sm" onclick="openReprogAll()" title="Pasar capacitaciones pendientes al año siguiente">📅 Reprogramar al año siguiente</button>
       <button class="btn btn-g btn-sm" onclick="exportCSV()">⬇ CSV</button>
     </div>
   </div>
@@ -311,7 +320,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
       <select class="fs" id="fArea" onchange="renderTable()"><option value="">Todas las áreas</option></select>
       <select class="fs" id="fEst" onchange="renderTable()">
         <option value="">Todos</option><option value="r">✅ Realizada</option>
-        <option value="p">⏳ Pendiente</option><option value="rp">🔄 Reprogramada</option>
+        <option value="p">⏳ Pendiente</option><option value="rp">🔄 Reprogramada</option><option value="ny">➡ Pasada a otro año</option><option value="fy">↪ Viene de año anterior</option>
       </select>
       <select class="fs" id="fCrit" onchange="renderTable()">
         <option value="">Toda criticidad</option><option>Alta</option><option>Media</option><option>Baja</option>
@@ -329,7 +338,7 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
           <th onclick="sortBy('Modalidad')">Modalidad</th>
           <th onclick="sortBy('Mes_programada')">Mes prog.</th>
           <th>Estado</th>
-          <th style="width:110px">Acciones</th>
+          <th style="width:160px">Acciones</th>
         </tr></thead>
         <tbody id="tBody"></tbody>
       </table>
@@ -559,6 +568,36 @@ tbody td{padding:9px 13px;font-size:13px;vertical-align:middle}
     <div class="br">
       <button class="btn btn-g" onclick="cm('mPerson')">Cancelar</button>
       <button class="btn btn-p" onclick="savePerson()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Reprogramar al año siguiente -->
+<div class="mo" id="mRep">
+  <div class="modal">
+    <div class="mh"><h3>📅 Reprogramar capacitaciones al año siguiente</h3><button class="mc" onclick="cm('mRep')">✕</button></div>
+    <div class="ms" id="mRepSub"></div>
+    <div class="fr">
+      <div class="fg"><label>Pasar al Plan de Formación</label><select id="rpYear"></select></div>
+      <div class="fg"><label>Mes en el nuevo año (para todas)</label>
+        <select id="rpMesAll" onchange="rpApplyMes()">
+          <option value="">— Mantener el mes original —</option>
+          <option>enero</option><option>febrero</option><option>marzo</option><option>abril</option>
+          <option>mayo</option><option>junio</option><option>julio</option><option>agosto</option>
+          <option>septiembre</option><option>octubre</option><option>noviembre</option><option>diciembre</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label>Motivo de la reprogramación</label><input type="text" id="rpMotivo" placeholder="Ej: falta de disponibilidad del capacitador, cambio de prioridades, temporada alta..."></div>
+    <div class="rp-wrap"><table class="rp-tbl">
+      <thead><tr><th style="width:28px"><input type="checkbox" id="rpAll" onchange="rpToggleAll(this.checked)"></th><th>Capacitación</th><th>Participante</th><th>Crit.</th><th>Mes orig.</th><th>Mes nuevo</th></tr></thead>
+      <tbody id="rpBody"></tbody>
+    </table></div>
+    <div class="alert aw" style="margin-bottom:4px"><span>ℹ️</span><span>La capacitación se crea como pendiente en el año elegido y en el año actual queda marcada como <strong>“Pasó a otro año”</strong> (no se borra: queda la trazabilidad). Se puede deshacer con ↩.</span></div>
+    <div class="br">
+      <span id="rpCount" style="margin-right:auto;font-size:12px;color:var(--muted)"></span>
+      <button class="btn btn-g" onclick="cm('mRep')">Cancelar</button>
+      <button class="btn btn-p" onclick="doReprog()">✓ Reprogramar</button>
     </div>
   </div>
 </div>
@@ -913,7 +952,11 @@ function refresh(){
 function bCrit(c){const m={Alta:'ba',Media:'bm',Baja:'bb'};return`<span class="badge ${m[c]||'bgr'}">${c||'—'}</span>`;}
 function bMod(m){return`<span class="badge ${m==='Virtual'?'bpu':'by'}">${m||'—'}</span>`;}
 function bEst(r){
-  if(r.Mes_realizada){const rp=r.reprogramada?`<span class="reprog-note">reprog.</span>`:'';return`<span class="badge bg">✓ ${CM(r.Mes_realizada)}</span>${rp}`;}
+  const mt=movedTo(r);
+  if(mt&&!r.Mes_realizada)return`<span class="badge bny" title="Reprogramada al Plan de Formación ${mt.y}">➡ Pasó a ${mt.y}${mt.mes?' · '+CM(mt.mes).slice(0,3):''}</span>`;
+  const mf=movedFrom(r),fn=mf?`<span class="reprog-note" title="Reprogramada desde el Plan ${mf.y}${mf.mes?' ('+CM(mf.mes)+')':''}">↪ desde ${mf.y}</span>`:'';
+  if(!r.Mes_realizada)return`<span class="badge blu">⏳ Pendiente</span>${fn}`;
+  if(r.Mes_realizada){const rp=r.reprogramada?`<span class="reprog-note">reprog.</span>`:'';return`<span class="badge bg">✓ ${CM(r.Mes_realizada)}</span>${rp}${fn}`;}
   return`<span class="badge blu">⏳ Pendiente</span>`;
 }
 
@@ -922,7 +965,8 @@ function bEst(r){
 // ══════════════════════════════════
 function renderKPIs(){
   const rows=YD(),t=rows.length,d=rows.filter(r=>r.Mes_realizada).length,pct=t>0?Math.round(d/t*100):0;
-  const alt=rows.filter(r=>r.Criticidad==='Alta'&&!r.Mes_realizada).length;
+  const alt=rows.filter(r=>r.Criticidad==='Alta'&&isPend(r)).length;
+  const mv=rows.filter(r=>movedTo(r)&&!r.Mes_realizada).length;
   const uniq=new Set(rows.map(r=>r.Participantes).filter(p=>p&&!p.toLowerCase().includes('todo')&&!p.toLowerCase().includes('personal'))).size;
   const rep=rows.filter(r=>r.reprogramada).length;
   const col=pct>=70?'var(--green)':pct>=40?'var(--yellow)':'var(--red)';
@@ -930,10 +974,10 @@ function renderKPIs(){
   document.getElementById('kpiGrid').innerHTML=[
     {l:'Total cap.',v:t,s:`Plan de Formación ${AY}`,c:'var(--accent)'},
     {l:'Realizadas',v:d,s:`${pct}% completado`,c:'var(--green)'},
-    {l:'Pendientes',v:t-d,s:'por realizar',c:'var(--muted)'},
+    {l:'Pendientes',v:t-d-mv,s:mv?`por realizar · ${mv} pasaron al año sig.`:'por realizar',c:'var(--muted)'},
     {l:'Críticas pend.',v:alt,s:'Alta sin realizar',c:'var(--red)'},
     {l:'% Cumplimiento',v:pct+'%',s:`${d} de ${t}`,c:col},
-    {l:'Reprogramadas',v:rep,s:'cambio de mes',c:'var(--orange)'},
+    {l:'Reprogramadas',v:rep+mv,s:mv?`${rep} cambio de mes · ${mv} a otro año`:'cambio de mes',c:'var(--orange)'},
     {l:'Eficacia capacitaciones',v:ef.pct==null?'—':ef.pct+'%',s:ef.ev?`${ef.ok} eficaces de ${ef.ev} evaluadas`:'sin evaluaciones aún',c:efCol},
     {l:'Eficacia pend. de evaluar',v:ef.pend,s:'realizadas sin resultado',c:ef.pend?'var(--orange)':'var(--green)'},
     {l:'Participantes',v:uniq,s:'únicos en el plan',c:'var(--accent2)'},
@@ -952,12 +996,14 @@ function bEf(r){const e=efRes(r);if(!r.Mes_realizada)return'<span style="color:v
 // ══════════════════════════════════
 function renderAlertas(){
   const rows=YD(), al=[];
-  const ap=rows.filter(r=>r.Criticidad==='Alta'&&!r.Mes_realizada);
+  const ap=rows.filter(r=>r.Criticidad==='Alta'&&isPend(r));
   if(ap.length)al.push({c:'ad',m:`⚠️ <strong>${ap.length} capacitaciones de criticidad Alta</strong> están pendientes de realización.`});
   const mesAct=MESES[new Date().getMonth()];
   if(AY===new Date().getFullYear()){
-    const em=rows.filter(r=>NM(r.Mes_programada)===mesAct&&!r.Mes_realizada);
+    const em=rows.filter(r=>NM(r.Mes_programada)===mesAct&&isPend(r));
     if(em.length)al.push({c:'aw',m:`📅 <strong>${em.length} capacitaciones</strong> programadas para ${CM(mesAct)} sin marcar como realizadas.`});
+    const pend=rows.filter(isPend).length;
+    if(pend&&new Date().getMonth()>=9)al.push({c:'aw',m:`🔄 Quedan <strong>${pend} capacitaciones pendientes</strong> en el Plan ${AY}. <a href="#" onclick="openReprogAll();return false" style="color:var(--accent);font-weight:600">Reprogramarlas a ${AY+1} →</a>`});
   }
   const efp=rows.filter(r=>r.Mes_realizada&&!efRes(r)).length;
   if(efp)al.push({c:'aw',m:`🎯 <strong>${efp} capacitaciones realizadas</strong> todavía no tienen evaluada la eficacia.`});
@@ -1025,8 +1071,10 @@ function getFilt(){
     if(s&&!r.Tema.toLowerCase().includes(s)&&!(r.Participantes||'').toLowerCase().includes(s))return false;
     if(fa&&r.Area!==fa)return false;
     if(fe==='r'&&!r.Mes_realizada)return false;
-    if(fe==='p'&&r.Mes_realizada)return false;
-    if(fe==='rp'&&!r.reprogramada)return false;
+    if(fe==='p'&&!isPend(r))return false;
+    if(fe==='rp'&&!r.reprogramada&&!movedTo(r))return false;
+    if(fe==='ny'&&!movedTo(r))return false;
+    if(fe==='fy'&&!movedFrom(r))return false;
     if(fc&&r.Criticidad!==fc)return false;
     if(fm&&NM(r.Mes_programada)!==fm)return false;
     return true;
@@ -1037,7 +1085,7 @@ function renderTable(){
   let rows=getFilt();
   if(sortCol)rows=[...rows].sort((a,b)=>{let av=a[sortCol]||'',bv=b[sortCol]||'';if(sortCol.includes('Mes')){av=MO(av);bv=MO(bv);}return av<bv?-sortDir:av>bv?sortDir:0;});
   document.getElementById('tCount').textContent=`${rows.length} de ${YD().length}`;
-  document.getElementById('tBody').innerHTML=rows.map(r=>`<tr>
+  document.getElementById('tBody').innerHTML=rows.map(r=>`<tr class="${movedTo(r)&&!r.Mes_realizada?'row-moved':''}">
     <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.Tema}">${r.Tema}</td>
     <td>${r.Participantes||'—'}</td>
     <td>${r.Area||'<span style="color:var(--muted)">—</span>'}</td>
@@ -1045,6 +1093,7 @@ function renderTable(){
     <td style="text-transform:capitalize">${r.Mes_programada||'—'}</td>
     <td>${bEst(r)}</td>
     <td>
+      ${movedTo(r)&&!r.Mes_realizada?`<button class="btn btn-g btn-xs" onclick="undoReprog('${r._id}')" title="Deshacer reprogramación">↩</button>`:isPend(r)?`<button class="btn btn-g btn-xs" onclick="openReprog(['${r._id}'])" title="Pasar al año siguiente">📅</button>`:''}
       <button class="btn btn-g btn-xs" onclick="openReg('${r._id}')" title="Registrar">✏️</button>
       <button class="btn btn-g btn-xs" onclick="openEditCap('${r._id}')" title="Editar">⚙️</button>
       <button class="btn btn-d btn-xs" onclick="confDel('${r._id}')" title="Eliminar">🗑</button>
@@ -1281,7 +1330,7 @@ function openReg(id){
   document.getElementById('rResp').value=r.Responsable||'';
   document.getElementById('rMetodo').value=r.Metodo||'';
   document.getElementById('rResult').value=r.Resultado||'';
-  document.getElementById('rObs').value=r.Obs||'';
+  document.getElementById('rObs').value=obsClean(r.Obs);
   chkReprog();om('mReg');
 }
 
@@ -1295,14 +1344,14 @@ async function saveReg(){
   const prog=document.getElementById('rMesProg').value,real=document.getElementById('rMesReal').value;
   r.Mes_programada=prog;r.Mes_realizada=real;r.Mes_eficacia=document.getElementById('rMesEfic').value;
   r.Responsable=document.getElementById('rResp').value;r.Metodo=document.getElementById('rMetodo').value;
-  r.Resultado=document.getElementById('rResult').value;r.Obs=document.getElementById('rObs').value;
+  r.Resultado=document.getElementById('rResult').value;r.Obs=obsTag(r.Obs)+document.getElementById('rObs').value.trim();
   r.reprogramada=!!(prog&&real&&prog!==real);
   await saveDB();cm('mReg');refresh();toast('✓ Guardado');
 }
 
 async function clearReg(){
   const r=DB.years[AY]?.find(x=>x._id===editRegId); if(!r)return;
-  r.Mes_realizada='';r.Mes_eficacia='';r.Responsable='';r.Metodo='';r.Resultado='';r.Obs='';r.reprogramada=false;
+  r.Mes_realizada='';r.Mes_eficacia='';r.Responsable='';r.Metodo='';r.Resultado='';r.Obs=obsTag(r.Obs).trim();r.reprogramada=false;
   await saveDB();cm('mReg');refresh();toast('Registro limpiado','i');
 }
 
@@ -1413,6 +1462,77 @@ function togPerson(id){
   if(p.activo){
     showConf(`¿Dar de baja a ${p.nombre}?`,'Quedará inactivo. Sus capacitaciones se mantienen.',()=>{p.activo=false;saveDB();renderPersonas();toast('Persona dada de baja','i');});
   } else {p.activo=true;saveDB();renderPersonas();toast('Persona reactivada');}
+}
+
+// ══════════════════════════════════
+// REPROGRAMAR AL AÑO SIGUIENTE
+// Trazabilidad en Obs: original "[REPROG→2027:marzo] ..." · copia "[DESDE 2026:julio|<_id>] ..."
+// ══════════════════════════════════
+const RX_TO=/^\[REPROG→(\d{4}):([^\]]*)\]\s*/, RX_FROM=/^\[DESDE (\d{4}):([^|\]]*)\|([^\]]*)\]\s*/;
+function movedTo(r){const m=String(r.Obs||'').match(RX_TO);return m?{y:parseInt(m[1]),mes:m[2]}:null;}
+function movedFrom(r){const m=String(r.Obs||'').match(RX_FROM);return m?{y:parseInt(m[1]),mes:m[2],id:m[3]}:null;}
+function obsTag(o){o=String(o||'');const m=o.match(RX_TO)||o.match(RX_FROM);return m?m[0].trim()+' ':'';}
+function obsClean(o){return String(o||'').replace(RX_TO,'').replace(RX_FROM,'');}
+function isPend(r){return !r.Mes_realizada&&!movedTo(r);}
+const escH=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let repIds=[];
+
+function openReprogAll(){
+  const ids=YD().filter(isPend).map(r=>r._id);
+  if(!ids.length){toast(`No hay capacitaciones pendientes en ${AY}`,'i');return;}
+  openReprog(ids,true);
+}
+function openReprog(ids,all=false){
+  repIds=ids;
+  const ys=getYears(),opts=[...new Set([AY+1,AY+2,...ys.filter(y=>y>AY)])].sort();
+  document.getElementById('rpYear').innerHTML=opts.map(y=>`<option value="${y}">${y}${DB.years[y]===undefined?' (se crea)':''}</option>`).join('');
+  document.getElementById('rpMesAll').value='';document.getElementById('rpMotivo').value='';
+  const mo=m=>`<option value="">— Sin mes —</option>`+MESES.map(x=>`<option${x===m?' selected':''}>${x}</option>`).join('');
+  const rows=ids.map(id=>YD().find(r=>r._id===id)).filter(Boolean).sort((a,b)=>MO(a.Mes_programada)-MO(b.Mes_programada));
+  document.getElementById('rpBody').innerHTML=rows.map(r=>`<tr>
+    <td><input type="checkbox" class="rpChk" data-id="${r._id}" checked onchange="rpCount()"></td>
+    <td><b>${escH(r.Tema)}</b></td><td>${escH(r.Participantes||'—')}</td><td>${bCrit(r.Criticidad)}</td>
+    <td style="text-transform:capitalize">${escH(r.Mes_programada||'—')}</td>
+    <td><select class="rpMes" data-id="${r._id}" data-orig="${escH(NM(r.Mes_programada))}">${mo(NM(r.Mes_programada))}</select></td></tr>`).join('');
+  document.getElementById('rpAll').checked=true;
+  document.getElementById('mRepSub').textContent=all?`Capacitaciones pendientes del Plan de Formación ${AY}. Destildá las que se van a dar igual en ${AY}.`:`Plan de Formación ${AY}`;
+  rpCount();om('mRep');
+}
+function rpToggleAll(v){document.querySelectorAll('.rpChk').forEach(c=>c.checked=v);rpCount();}
+function rpApplyMes(){const v=document.getElementById('rpMesAll').value;document.querySelectorAll('.rpMes').forEach(s=>s.value=v||s.dataset.orig);}
+function rpCount(){const n=[...document.querySelectorAll('.rpChk')].filter(c=>c.checked).length,t=document.querySelectorAll('.rpChk').length;
+  document.getElementById('rpCount').textContent=`${n} de ${t} seleccionadas`;}
+
+async function doReprog(){
+  const ty=parseInt(document.getElementById('rpYear').value);
+  if(!ty||ty<=AY){toast('Elegí un año posterior','e');return;}
+  const sel=[...document.querySelectorAll('.rpChk')].filter(c=>c.checked).map(c=>c.dataset.id);
+  if(!sel.length){toast('No seleccionaste ninguna','e');return;}
+  const motivo=document.getElementById('rpMotivo').value.trim();
+  const created=DB.years[ty]===undefined; if(created)DB.years[ty]=[];
+  const meses={};document.querySelectorAll('.rpMes').forEach(s=>meses[s.dataset.id]=s.value);
+  let n=0;
+  sel.forEach((id,i)=>{
+    const r=DB.years[AY].find(x=>x._id===id); if(!r||!isPend(r))return;
+    const orig=NM(r.Mes_programada),nm=meses[id]??orig,prev=obsClean(r.Obs).trim();
+    DB.years[ty].push({...r,_id:GID()+i,Id:Date.now()+i,Mes_programada:nm,Mes_realizada:'',Mes_eficacia:'',Responsable:'',Metodo:'',Resultado:'',
+      Obs:`[DESDE ${AY}:${orig}|${r._id}] Reprogramada desde el Plan ${AY}${orig?' ('+orig+')':''}${motivo?'. Motivo: '+motivo:''}`,reprogramada:false});
+    r.Obs=`[REPROG→${ty}:${nm}] Reprogramada al Plan ${ty}${nm?' ('+nm+')':''}${motivo?'. Motivo: '+motivo:''}${prev?' · '+prev:''}`;
+    n++;
+  });
+  await saveDB();cm('mRep');renderYearTabs();refresh();
+  toast(`✓ ${n} ${n===1?'capacitación pasada':'capacitaciones pasadas'} al Plan ${ty}${created?' (año creado)':''}`);
+}
+
+function undoReprog(id){
+  const r=YD().find(x=>x._id===id),mt=r&&movedTo(r); if(!mt)return;
+  const tgt=DB.years[mt.y]||[],cp=tgt.find(x=>{const f=movedFrom(x);return f&&f.id===id;});
+  if(cp&&cp.Mes_realizada){toast(`No se puede: ya está registrada como realizada en ${mt.y}`,'e');return;}
+  showConf('¿Deshacer reprogramación?',`Vuelve a quedar pendiente en ${AY} y se quita del Plan ${mt.y}.`,async()=>{
+    if(cp)DB.years[mt.y]=tgt.filter(x=>x!==cp);
+    r.Obs=obsClean(r.Obs).replace(/^Reprogramada al Plan \d{4}[^·]*(· )?/,'').trim();
+    await saveDB();refresh();toast('↩ Reprogramación deshecha','i');
+  });
 }
 
 // ══════════════════════════════════
