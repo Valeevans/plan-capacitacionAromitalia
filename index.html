@@ -1704,10 +1704,10 @@ async function pdLoad(){
     const res=await fetch(PD_API+(PD_API.includes('?')?'&':'?')+'t='+Date.now());
     const rows=await res.json();
     if(!Array.isArray(rows)) throw new Error('respuesta inesperada');
-    PD={perfiles:[],evals:[],org:{}};
+    PD={perfiles:[],evals:[],org:{},leg:{}};
     let seedVer='',migVer='';
     rows.forEach(r=>{const k=String(r[0]||'');let v;try{v=typeof r[1]==='string'?JSON.parse(r[1]):r[1];}catch(e){return;}
-      if(k.startsWith('pd_perfil:'))PD.perfiles.push(v);else if(k.startsWith('pd_eval:'))PD.evals.push(v);else if(k==='pd_meta:seed')seedVer=v;else if(k==='pd_meta:mig')migVer=v;else if(k==='pd_meta:org')PD.org=v;});
+      if(k.startsWith('pd_perfil:'))PD.perfiles.push(v);else if(k.startsWith('pd_eval:'))PD.evals.push(v);else if(k==='pd_meta:seed')seedVer=v;else if(k==='pd_meta:mig')migVer=v;else if(k==='pd_meta:org')PD.org=v;else if(k.startsWith('pd_leg:'))PD.leg[k]=v;});
     pdCache();pdSync('✓ Sincronizado','var(--green)');
     (async()=>{if(seedVer!==PD_SEED_VER)await pdSembrar();if(migVer!==PD_MIG_VER)await pdMigrar();})();
   }catch(e){
@@ -2222,6 +2222,312 @@ function orgImprimir(){const w=window.open('','_blank');if(!w){toast('Habilitá 
   const _render=pdRender; pdRender=function(){_render(); if(pd$('pd-org')&&pd$('pd-org').style.display!=='none') pdPintarOrg();};
   const _gp=pdGuardarPerfil; pdGuardarPerfil=function(){_gp(); if(pd$('pd-org').style.display!=='none') pdPintarOrg();};
 })();
+</script>
+
+<style>
+.lg-sec{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;margin-bottom:12px}
+.lg-sec h4{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.lg-sec h4 .badge{font-family:'DM Sans',sans-serif}
+.lg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lg-grid .fg{margin-bottom:0}
+.lg-doc td{padding:5px 8px;vertical-align:middle}
+.lg-doc input[type=text]{width:100%;background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 8px;font-size:12px;font-family:'DM Sans',sans-serif}
+.lg-est{display:inline-flex;border:1px solid var(--border2);border-radius:7px;overflow:hidden}
+.lg-est button{background:var(--surface3);border:none;color:var(--muted);padding:4px 10px;font-size:13px;cursor:pointer;font-weight:700;min-width:34px}
+.lg-est button.on.ok{background:rgba(34,200,122,.25);color:var(--green)}
+.lg-est button.on.no{background:rgba(240,80,112,.25);color:var(--red)}
+.lg-est button.on.na{background:rgba(107,122,158,.3);color:var(--text)}
+.lg-ley{font-size:11.5px;color:var(--muted);margin-top:8px}
+.lg-it{display:grid;grid-template-columns:22px 1fr 130px 1.2fr;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--border);font-size:12.5px}
+.lg-it:last-child{border-bottom:none}
+.lg-it input[type=text],.lg-it input[type=date]{width:100%;background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 7px;font-size:12px;font-family:'DM Sans',sans-serif}
+.lg-it input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+.lg-it .lg-tag{font-size:10px;color:var(--accent);margin-left:6px;font-weight:600}
+.lg-it.off{opacity:.55}
+.lg-dev{display:grid;grid-template-columns:22px 1fr 130px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--border);font-size:12.5px}
+.lg-chk{display:flex;flex-wrap:wrap;gap:6px 14px}
+.lg-chk label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--text);cursor:pointer}
+.lg-chk input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.fg .lg-chk label,.lg-chk label{display:inline-flex;width:auto;text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:400;margin:0;color:var(--text)}
+.lg-flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.lg-panel{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:var(--r);padding:11px 14px;margin-bottom:14px;font-size:12.5px;line-height:1.6}
+.lg-panel b{color:var(--text)}
+.lg-panel a{color:var(--accent);cursor:pointer}
+.lg-panel ul{margin:4px 0 0 18px}
+</style>
+
+<!-- MODAL: Legajo del empleado -->
+<div class="mo" id="mLegajo">
+  <div class="modal pd-modal" style="width:900px">
+    <div class="mh"><h3 id="lgTitle">📁 Legajo</h3><button class="mc" onclick="cm('mLegajo')">✕</button></div>
+    <div id="lgBody"></div>
+    <div class="br">
+      <button class="btn btn-g" onclick="lgImprimir()">🖨 Imprimir checklist</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-g" onclick="cm('mLegajo')">Cancelar</button>
+      <button class="btn btn-p" onclick="lgGuardar()">✓ Guardar legajo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// LEGAJO DEL EMPLEADO
+//  · Checklist de documentación (✔ OK · ✘ No conforme/no presentado · N No requiere)
+//  · Inducción de nuevos ingresos: plazo 90/180 días + resultado (Eficaz / No eficaz)
+//  · Accesos a sistemas y herramientas entregadas, sugeridos según el perfil
+//  · Al dar de baja: alerta de accesos a revocar y herramientas a recuperar
+//  Se guarda en la planilla de perfiles (PD_API) con la clave pd_leg:<persona>
+// ══════════════════════════════════════════════════════════════
+const LG_DOCS=['Ficha de Ingreso','Curriculum Vitae','Certificado de Estudios','Declaración Jurada de Domicilio','Constancia Médica CEMIBA','Alta AFIP',
+  'Recepción elementos de trabajo','Recepción manual de ingreso','Descripción de puesto','Constancia Cuil','Copia DNI','Formulario PS.2.61 ANSES','Validación de Competencias'];
+const LG_ACC=['Correo corporativo','HUMAND','Zoho Desk','Sistema de gestión / ERP','Carpetas compartidas / Drive','Usuario de PC / red'];
+const LG_HER=['Celular','Notebook','PC de escritorio','Chip / línea telefónica','Llaves / tarjeta de acceso'];
+const LG_IND_CONT=['Política de Calidad y BPM','Política de Ingreso a Áreas Productivas (HUMAND)','Política de Manejo de Vidrio y Plástico Quebradizo','Manual de Inducción','Contenido específico del puesto'];
+const LG_EST={ok:{s:'✔',t:'OK / Conforme'},no:{s:'✘',t:'No conforme / no presentado'},na:{s:'N',t:'No requiere'}};
+let LG_CUR=null;
+
+const lgKey=n=>'pd_leg:'+pdN(n).replace(/[^a-z0-9ñ]+/g,'-').replace(/^-|-$/g,'');
+const lgHoy=()=>new Date().toISOString().slice(0,10);
+const lgFmt=d=>d?d.split('-').reverse().join('/'):'—';
+const lgDias=d=>Math.floor((Date.now()-new Date(d+'T00:00:00').getTime())/864e5);
+function lgDe(nombre){return (PD.leg||{})[lgKey(nombre)]||null;}
+function lgNuevo(p){return {nombre:p.nombre,fechaIngreso:'',ind:{estado:'No aplica',plazo:90,resultado:'',fechaEval:'',fechaDada:'',contenidos:[],obs:''},docs:{},acc:{},her:{},baja:{fecha:'',motivo:''}};}
+function lgPerfil(p){
+  const ps=(PD.perfiles||[]);
+  let f=ps.find(x=>pdN(x.titulo)===pdN(p.puesto)); if(f||!p.puesto) return f||null;
+  if(typeof orgMatch==='function'){const ns=ps.map(x=>({id:x.id,label:x.titulo,key:orgKey(x.titulo),toks:orgToks(x.titulo)}));const m=orgMatch(p.puesto,ns,null);if(m&&m.id)return ps.find(x=>x.id===m.id);}
+  return null;
+}
+// Estado de inducción (mismo criterio que Hierros Sánchez)
+function lgInd(L){
+  if(!L||!L.fechaIngreso||L.ind.estado==='No aplica') return {t:'No aplica',c:'bgr',pend:false};
+  if(L.ind.estado==='Completa') return {t:'Completa · '+(L.ind.resultado||'sin resultado'),c:L.ind.resultado==='No eficaz'?'ba':'bg',pend:L.ind.resultado==='No eficaz'};
+  const r=Number(L.ind.plazo||90)-lgDias(L.fechaIngreso);
+  return r<0?{t:`Vencida (${-r} d)`,c:'ba',pend:true,venc:true}:{t:`Pendiente (${r} d)`,c:'by',pend:true};
+}
+function lgDocsFalt(L){return LG_DOCS.filter(d=>{const v=L&&L.docs[d];return !v||v.e==='no';});}
+function lgEntregados(L){
+  if(!L) return [];
+  const out=[];
+  Object.entries(L.acc||{}).forEach(([k,v])=>{if(v&&v.on)out.push({tipo:'acc',k,txt:'Acceso: '+k,det:v.det||'',dev:!!v.dev});});
+  Object.entries(L.her||{}).forEach(([k,v])=>{if(v&&v.on)out.push({tipo:'her',k,txt:'Herramienta: '+k,det:v.det||'',dev:!!v.dev});});
+  return out;
+}
+// Resumen de alertas de una persona
+function lgAlertas(p){
+  const L=lgDe(p.nombre), a=[];
+  if(p.activo){
+    const f=lgDocsFalt(L); if(f.length) a.push({c:'ba',t:`📄 Falta documentación (${f.length})`,det:f});
+    const i=lgInd(L); if(i.pend) a.push({c:i.venc||/No eficaz/.test(i.t)?'ba':'by',t:'🎓 Inducción '+i.t.toLowerCase()});
+  } else {
+    const pend=lgEntregados(L).filter(x=>!x.dev); if(pend.length) a.push({c:'ba',t:`🔐 Baja con ${pend.length} acceso(s)/herramienta(s) sin devolver`,det:pend.map(x=>x.txt+(x.det?' ('+x.det+')':''))});
+  }
+  return a;
+}
+
+// ── Modal ──
+function abrirLegajo(id,foco){
+  const p=(DB.personas||[]).find(x=>x._id===id); if(!p) return;
+  if(!PD.leg) PD.leg={};
+  const L=JSON.parse(JSON.stringify(lgDe(p.nombre)||lgNuevo(p)));
+  L.nombre=p.nombre; L.acc=L.acc||{}; L.her=L.her||{}; L.docs=L.docs||{}; L.baja=L.baja||{fecha:'',motivo:''};
+  LG_CUR={id,p,L,perfil:lgPerfil(p)};
+  pd$('lgTitle').textContent='📁 Legajo — '+p.nombre;
+  lgPintar(); om('mLegajo');
+  const m=pd$('mLegajo').querySelector('.modal'); m.scrollTop=0;
+  if(foco){const s=pd$(foco); if(s) setTimeout(()=>s.scrollIntoView({behavior:'smooth',block:'start'}),60);}
+}
+function lgPintar(){
+  const {p,L,perfil}=LG_CUR, e=pdEsc;
+  const pAcc=(perfil&&perfil.accesos)||[], pHer=(perfil&&perfil.herramientas)||[];
+  const accList=[...new Set([...pAcc,...LG_ACC,...Object.keys(L.acc)])], herList=[...new Set([...pHer,...LG_HER,...Object.keys(L.her).filter(k=>!LG_HER.includes(k)&&k!=='Otros')])];
+  const i=lgInd(L), falt=lgDocsFalt(L), ent=lgEntregados(L);
+  const fila=(tipo,k,v,sug)=>`<div class="lg-it ${v.on?'':'off'}" data-t="${tipo}" data-k="${e(k)}">
+      <input type="checkbox" ${v.on?'checked':''} onchange="this.parentElement.classList.toggle('off',!this.checked)">
+      <span>${e(k)}${sug?'<span class="lg-tag">SEGÚN PERFIL</span>':''}</span>
+      <input type="date" value="${e(v.fecha||'')}" title="Fecha de alta / entrega">
+      <input type="text" value="${e(v.det||'')}" placeholder="${tipo==='acc'?'Usuario / observación':'Marca, modelo, N° serie, número...'}"></div>`;
+  pd$('lgBody').innerHTML=`
+    <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-bottom:12px">
+      <span>💼 <b style="color:var(--text)">${e(p.puesto||'Sin puesto')}</b></span><span>🏢 ${e(p.area||'Sin área')}</span>
+      <span>${p.activo?'<span class="badge bg">Activo</span>':'<span class="badge ba">Baja</span>'}</span>
+      <span>${perfil?'📄 Perfil: '+e(perfil.titulo):'<span style="color:var(--orange)">⚠ Sin perfil de puesto asociado</span>'}</span>
+    </div>
+
+    <div class="lg-sec" id="lgSecInd"><h4>🎓 Ingreso e inducción <span class="badge ${i.c}" id="lgIBadge">${e(i.t)}</span></h4>
+      <div class="lg-grid">
+        <div class="fg"><label>Fecha de ingreso</label><input type="date" id="lgFIng" value="${e(L.fechaIngreso||'')}" onchange="lgIngresoCambio()"></div>
+        <div class="fg"><label>Estado de la inducción</label><select id="lgIEst" onchange="lgIndCambio()">${['No aplica','Pendiente','Completa'].map(x=>`<option${x===L.ind.estado?' selected':''}>${x}</option>`).join('')}</select></div>
+        <div class="fg"><label>Plazo para evaluar la eficacia</label><select id="lgIPlazo" onchange="lgBadgeInd()"><option value="90"${String(L.ind.plazo)!=='180'?' selected':''}>90 días</option><option value="180"${String(L.ind.plazo)==='180'?' selected':''}>180 días</option></select></div>
+        <div class="fg"><label>Fecha en que se dio</label><input type="date" id="lgIDada" value="${e(L.ind.fechaDada||'')}"></div>
+        <div class="fg"><label>Resultado</label><select id="lgIRes" onchange="if(this.value&&pd$('lgIEst').value!=='Completa'){pd$('lgIEst').value='Completa';lgIndCambio();}else lgBadgeInd()"><option value="">— Sin evaluar —</option>${['Eficaz','No eficaz'].map(x=>`<option${x===L.ind.resultado?' selected':''}>${x}</option>`).join('')}</select></div>
+        <div class="fg"><label>Fecha de evaluación</label><input type="date" id="lgIFEv" value="${e(L.ind.fechaEval||'')}"></div>
+      </div>
+      <div class="fg" style="margin-top:10px"><label>Contenidos dados en la inducción</label><div class="lg-chk" id="lgICont">${LG_IND_CONT.map(c=>`<label><input type="checkbox" value="${e(c)}"${(L.ind.contenidos||[]).includes(c)?' checked':''}>${e(c)}</label>`).join('')}</div></div>
+      <div class="fg" style="margin:8px 0 0"><label>Observaciones / acciones si no fue eficaz</label><input type="text" id="lgIObs" value="${e(L.ind.obs||'')}"></div>
+      <div class="lg-ley">Para personal que ya estaba antes de usar el tablero dejá "No aplica". Para un ingreso nuevo cargá la fecha y queda pendiente hasta registrar el resultado: si pasa el plazo sin evaluar, salta como vencida.</div>
+    </div>
+
+    <div class="lg-sec" id="lgSecDoc"><h4>📄 Documentación del legajo ${falt.length&&p.activo?`<span class="badge ba">Faltan ${falt.length}</span>`:'<span class="badge bg">Completa</span>'}</h4>
+      <div class="tscroll"><table class="lg-doc"><thead><tr><th style="text-align:left">Documento</th><th>Estado</th><th style="text-align:left;width:46%">Comentarios</th></tr></thead><tbody>
+      ${LG_DOCS.map(d=>{const v=L.docs[d]||{};return `<tr data-d="${e(d)}"><td>${e(d)}</td><td style="text-align:center"><span class="lg-est">${Object.entries(LG_EST).map(([k,x])=>`<button type="button" class="${k}${v.e===k?' on':''}" title="${x.t}" onclick="lgEst(this,'${k}')">${x.s}</button>`).join('')}</span></td>
+        <td><input type="text" value="${e(v.c||'')}" placeholder="Comentario"></td></tr>`;}).join('')}
+      </tbody></table></div>
+      <div class="lg-ley">Estado: <b style="color:var(--green)">✔</b> OK / Conforme · <b style="color:var(--red)">✘</b> No conforme / no presentado · <b>N</b> No requiere. Sin marcar = no presentado (cuenta como faltante). La <b>Validación de Competencias</b> es la del perfil impreso.</div>
+    </div>
+
+    <div class="lg-sec" id="lgSecAcc"><h4>🔑 Accesos a sistemas</h4>
+      ${accList.map(k=>fila('acc',k,L.acc[k]||{on:false},pAcc.includes(k))).join('')}
+      <div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="lgAccNuevo" class="si" placeholder="Otro sistema..." style="flex:1"><button class="btn btn-g btn-sm" onclick="lgAgregar('acc')">＋ Agregar</button></div>
+    </div>
+
+    <div class="lg-sec" id="lgSecHer"><h4>💻 Herramientas entregadas</h4>
+      ${herList.map(k=>fila('her',k,L.her[k]||{on:false},pHer.includes(k))).join('')}
+      <div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="lgHerNuevo" class="si" placeholder="Otra herramienta (ej. tablet, auto, tarjeta combustible)..." style="flex:1"><button class="btn btn-g btn-sm" onclick="lgAgregar('her')">＋ Agregar</button></div>
+      <div class="lg-ley">Los marcados <span style="color:var(--accent);font-weight:600">SEGÚN PERFIL</span> son los que el perfil de puesto indica que corresponden. Se definen en el perfil (sección 9).</div>
+    </div>
+
+    ${!p.activo||ent.some(x=>x.dev)?`<div class="lg-sec" id="lgSecBaja" style="border-color:rgba(240,80,112,.4)"><h4>⛔ Baja — devolución y revocación ${ent.filter(x=>!x.dev).length?`<span class="badge ba">${ent.filter(x=>!x.dev).length} pendiente(s)</span>`:(ent.length?'<span class="badge bg">Todo devuelto</span>':'')}</h4>
+      <div class="lg-grid" style="margin-bottom:10px"><div class="fg"><label>Fecha de baja</label><input type="date" id="lgBFecha" value="${e(L.baja.fecha||'')}"></div><div class="fg"><label>Motivo</label><input type="text" id="lgBMot" value="${e(L.baja.motivo||p.bajaMotivo||'')}"></div></div>
+      ${ent.length?ent.map(x=>`<div class="lg-dev" data-t="${x.tipo}" data-k="${e(x.k)}"><input type="checkbox" ${x.dev?'checked':''}><span>${x.tipo==='acc'?'Revocar':'Recuperar'} <b>${e(x.k)}</b>${x.det?' <span style="color:var(--muted)">· '+e(x.det)+'</span>':''}</span><input type="date" value="${e((x.tipo==='acc'?L.acc:L.her)[x.k].fDev||'')}" title="Fecha de devolución / baja del acceso" style="background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 7px;font-size:12px"></div>`).join('')
+        :'<div style="font-size:12.5px;color:var(--muted)">No tiene accesos ni herramientas registrados.</div>'}
+    </div>`:''}`;
+}
+function lgEst(btn,k){const g=btn.parentElement,on=btn.classList.contains('on');g.querySelectorAll('button').forEach(b=>b.classList.remove('on'));if(!on)btn.classList.add('on');}
+function lgBadgeInd(){const b=pd$('lgIBadge');if(!b)return;const i=lgInd({fechaIngreso:pd$('lgFIng').value,ind:{estado:pd$('lgIRes').value&&pd$('lgIEst').value!=='No aplica'?'Completa':pd$('lgIEst').value,plazo:pd$('lgIPlazo').value,resultado:pd$('lgIRes').value}});b.className='badge '+i.c;b.textContent=i.t;}
+function lgIngresoCambio(){const s=pd$('lgIEst');if(pd$('lgFIng').value&&s.value==='No aplica')s.value='Pendiente';lgBadgeInd();}
+function lgIndCambio(){if(pd$('lgIEst').value==='Completa'&&!pd$('lgIFEv').value)pd$('lgIFEv').value=lgHoy();lgBadgeInd();}
+function lgLeer(){
+  const {L}=LG_CUR;
+  L.fechaIngreso=pd$('lgFIng').value;
+  L.ind={estado:pd$('lgIEst').value,plazo:Number(pd$('lgIPlazo').value),fechaDada:pd$('lgIDada').value,resultado:pd$('lgIRes').value,fechaEval:pd$('lgIFEv').value,
+    contenidos:[...document.querySelectorAll('#lgICont input:checked')].map(x=>x.value),obs:pd$('lgIObs').value.trim()};
+  if(L.ind.resultado&&L.ind.estado!=='No aplica') L.ind.estado='Completa';
+  if(L.ind.estado==='Completa'&&!L.ind.fechaEval) L.ind.fechaEval=lgHoy();
+  L.docs={};document.querySelectorAll('#lgSecDoc tr[data-d]').forEach(tr=>{const on=tr.querySelector('.lg-est button.on'),c=tr.querySelector('input').value.trim();
+    if(on||c) L.docs[tr.dataset.d]={e:on?[...on.classList].find(x=>LG_EST[x]):'',c};});
+  ['acc','her'].forEach(t=>{const prev=L[t];const nv={};document.querySelectorAll(`#lgSec${t==='acc'?'Acc':'Her'} .lg-it`).forEach(r=>{const k=r.dataset.k,[cb,f,d]=[r.children[0],r.children[2],r.children[3]];
+    if(cb.checked||d.value.trim()||(prev[k]&&prev[k].on)) nv[k]={...(prev[k]||{}),on:cb.checked,fecha:f.value,det:d.value.trim()};});L[t]=nv;});
+  document.querySelectorAll('#lgSecBaja .lg-dev').forEach(r=>{const o=L[r.dataset.t][r.dataset.k]; if(o){o.dev=r.children[0].checked;o.fDev=r.children[2].value||(o.dev?(o.fDev||lgHoy()):'');}});
+  if(pd$('lgBFecha')) L.baja={fecha:pd$('lgBFecha').value,motivo:pd$('lgBMot').value.trim()};
+}
+function lgAgregar(t){const inp=pd$(t==='acc'?'lgAccNuevo':'lgHerNuevo'),v=inp.value.trim();if(!v)return;lgLeer();const L=LG_CUR.L;L[t][v]={...(L[t][v]||{}),on:true,fecha:L[t][v]?.fecha||lgHoy()};lgPintar();}
+async function lgGuardar(){
+  lgLeer(); const {L}=LG_CUR;
+  if(L.fechaIngreso&&L.ind.estado==='No aplica'){}
+  L.actualizado=new Date().toLocaleDateString('es-AR');
+  PD.leg[lgKey(L.nombre)]=L; pdPut(lgKey(L.nombre),L);
+  cm('mLegajo'); toast('✓ Legajo guardado'); lgRefrescar();
+}
+function lgRefrescar(){try{renderPersonas();}catch(e){} try{renderAlertas();}catch(e){}}
+
+// ── Imprimir checklist ──
+function lgImprimir(){
+  lgLeer(); const {p,L}=LG_CUR,e=pdEsc,w=window.open('','_blank'); if(!w){toast('Habilitá las ventanas emergentes','e');return;}
+  const est=k=>k&&LG_EST[k]?LG_EST[k].s:'';
+  const ent=[...Object.entries(L.acc).filter(([,v])=>v.on).map(([k,v])=>['Acceso',k,v]),...Object.entries(L.her).filter(([,v])=>v.on).map(([k,v])=>['Herramienta',k,v])];
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Legajo ${e(p.nombre)}</title><style>
+    body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:14mm}h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;margin:14px 0 5px;border-bottom:1.5px solid #1f2a44;padding-bottom:2px}
+    table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#e8edf7}.c{text-align:center;width:60px;font-size:13px;font-weight:bold}
+    .m{color:#555}.f{display:flex;gap:40px;margin-top:40px}.f div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center}</style></head><body>
+    <h1>Checklist de legajo — ${e(p.nombre)}</h1><div class="m">${e(p.puesto||'')} · ${e(p.area||'')} · Ingreso: ${lgFmt(L.fechaIngreso)}</div>
+    <h2>Documentación</h2><table><tr><th>Documento</th><th class="c">Estado</th><th>Comentarios</th></tr>
+    ${LG_DOCS.map(d=>{const v=L.docs[d]||{};return `<tr><td>${e(d)}</td><td class="c">${est(v.e)}</td><td>${e(v.c||'')}</td></tr>`;}).join('')}</table>
+    <div class="m" style="margin-top:4px">Estado: ✔ OK / Conforme · ✘ No conforme / no presentado · N No requiere</div>
+    <h2>Inducción</h2><table><tr><th>Estado</th><th>Fecha dada</th><th>Plazo</th><th>Resultado</th><th>Fecha evaluación</th></tr>
+    <tr><td>${e(L.ind.estado)}</td><td>${lgFmt(L.ind.fechaDada)}</td><td>${L.ind.plazo} días</td><td>${e(L.ind.resultado||'—')}</td><td>${lgFmt(L.ind.fechaEval)}</td></tr></table>
+    ${(L.ind.contenidos||[]).length?`<div style="margin-top:4px">Contenidos: ${L.ind.contenidos.map(e).join(' · ')}</div>`:''}
+    <h2>Accesos a sistemas y herramientas entregadas</h2><table><tr><th>Tipo</th><th>Ítem</th><th>Fecha</th><th>Detalle</th><th>Devuelto / revocado</th></tr>
+    ${ent.map(([t,k,v])=>`<tr><td>${t}</td><td>${e(k)}</td><td>${lgFmt(v.fecha)}</td><td>${e(v.det||'')}</td><td>${v.dev?'Sí · '+lgFmt(v.fDev):''}</td></tr>`).join('')||'<tr><td colspan="5" class="m">Sin registros</td></tr>'}</table>
+    <div class="f"><div>Firma del colaborador</div><div>Firma RRHH</div></div>
+    <script>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close();
+}
+
+// ── Perfil de puesto: accesos y herramientas que corresponden (sección 9) ──
+(function(){
+  const m=pd$('mPdPerfil'); if(!m) return;
+  const br=[...m.querySelectorAll('.br')].pop(); const fs=document.createElement('fieldset'); fs.className='pd-fs';
+  fs.innerHTML=`<legend>9. Accesos y herramientas del puesto</legend><p class="pd-hint">Lo que marques acá aparece pre-sugerido en el legajo de cada persona que ocupe el puesto.</p>
+    <div class="fg"><label>Accesos a sistemas</label><div class="lg-chk" id="pd_accesos"></div><input id="pd_accesosOtros" placeholder="Otros sistemas, separados por coma" style="margin-top:6px"></div>
+    <div class="fg"><label>Herramientas de trabajo</label><div class="lg-chk" id="pd_herram"></div><input id="pd_herramOtros" placeholder="Otras herramientas, separadas por coma" style="margin-top:6px"></div>`;
+  br.parentNode.insertBefore(fs,br);
+  const _ed=pdEditarPerfil; pdEditarPerfil=function(id){ _ed(id);
+    const a=PDP.accesos||[],h=PDP.herramientas||[];
+    pd$('pd_accesos').innerHTML=LG_ACC.map(x=>`<label><input type="checkbox" value="${pdEsc(x)}"${a.includes(x)?' checked':''}>${pdEsc(x)}</label>`).join('');
+    pd$('pd_herram').innerHTML=LG_HER.map(x=>`<label><input type="checkbox" value="${pdEsc(x)}"${h.includes(x)?' checked':''}>${pdEsc(x)}</label>`).join('');
+    pd$('pd_accesosOtros').value=a.filter(x=>!LG_ACC.includes(x)).join(', '); pd$('pd_herramOtros').value=h.filter(x=>!LG_HER.includes(x)).join(', ');};
+  const _gu=pdGuardarPerfil; pdGuardarPerfil=function(){
+    const lee=(c,o)=>[...new Set([...document.querySelectorAll('#'+c+' input:checked')].map(x=>x.value).concat(pd$(o).value.split(',').map(s=>s.trim()).filter(Boolean)))];
+    if(typeof PDP==='object'&&PDP){PDP.accesos=lee('pd_accesos','pd_accesosOtros');PDP.herramientas=lee('pd_herram','pd_herramOtros');}
+    _gu();};
+})();
+
+// ── Carga desde la planilla: pdLoad ya trae las claves pd_leg; al terminar se refrescan las alertas ──
+(function(){const _load=pdLoad;pdLoad=async function(){await _load();if(!PD.leg)PD.leg={};lgRefrescar();};})();
+
+// ── Personas: tarjetas, alertas, alta y baja ──
+(function(){
+  // panel de alertas arriba de la grilla
+  const grid=pd$('personGrid'); if(grid&&!pd$('lgPanel')){const d=document.createElement('div');d.id='lgPanel';grid.parentNode.insertBefore(d,grid);}
+  const _rp=renderPersonas;
+  renderPersonas=function(){
+    _rp();
+    const ps=DB.personas||[], byId={}; ps.forEach(p=>byId[p._id]=p);
+    document.querySelectorAll('#personGrid .pcard').forEach(card=>{
+      const m=(card.getAttribute('onclick')||'').match(/openFicha\('([^']+)'\)/); const p=m&&byId[m[1]]; if(!p) return;
+      const pca=card.querySelector('.pca'); if(pca&&!pca.querySelector('.lg-btn')){const b=document.createElement('button');b.className='btn btn-g btn-xs lg-btn';b.title='Legajo';b.textContent='📁';b.onclick=ev=>{ev.stopPropagation();abrirLegajo(p._id);};pca.insertBefore(b,pca.firstChild);}
+      const al=lgAlertas(p); if(al.length){const f=document.createElement('div');f.className='lg-flags';f.innerHTML=al.map(a=>`<span class="badge ${a.c}" title="${pdEsc((a.det||[]).join('\n'))}">${pdEsc(a.t)}</span>`).join('');card.appendChild(f);}
+    });
+    const panel=pd$('lgPanel'); if(!panel) return;
+    const doc=ps.filter(p=>p.activo).map(p=>({p,f:lgDocsFalt(lgDe(p.nombre))})).filter(x=>x.f.length);
+    const ind=ps.filter(p=>p.activo).map(p=>({p,i:lgInd(lgDe(p.nombre))})).filter(x=>x.i.pend);
+    const baj=ps.filter(p=>!p.activo).map(p=>({p,e:lgEntregados(lgDe(p.nombre)).filter(x=>!x.dev)})).filter(x=>x.e.length);
+    const lk=(p,s)=>`<a onclick="abrirLegajo('${p._id}','${s}')">${pdEsc(p.nombre)}</a>`;
+    let h='';
+    if(baj.length) h+=`<div>🔐 <b>Bajas con accesos o herramientas sin devolver (${baj.length}):</b><ul>${baj.map(x=>`<li>${lk(x.p,'lgSecBaja')}: ${x.e.map(y=>pdEsc(y.k)).join(', ')}</li>`).join('')}</ul></div>`;
+    if(ind.length) h+=`<div style="margin-top:6px">🎓 <b>Inducciones pendientes / vencidas / no eficaces (${ind.length}):</b> ${ind.map(x=>lk(x.p,'lgSecInd')+` <span class="badge ${x.i.c}">${pdEsc(x.i.t)}</span>`).join(' · ')}</div>`;
+    if(doc.length) h+=`<div style="margin-top:6px">📄 <b>Legajos con documentación faltante (${doc.length} de ${ps.filter(p=>p.activo).length} activos):</b> ${doc.slice(0,25).map(x=>lk(x.p,'lgSecDoc')+` <span style="color:var(--muted)">(${x.f.length})</span>`).join(' · ')}${doc.length>25?' …':''}</div>`;
+    panel.className=h?'lg-panel':''; panel.style.borderLeftColor=baj.length?'var(--red)':'var(--yellow)'; panel.innerHTML=h;
+  };
+  // alertas del dashboard
+  const _ra=renderAlertas;
+  renderAlertas=function(){
+    _ra(); if(typeof PD==='undefined'||!PD.leg) return;
+    const ps=DB.personas||[], box=pd$('alertas'), add=(c,m)=>box.insertAdjacentHTML('beforeend',`<div class="alert ${c}" style="margin-bottom:10px"><span>${m}</span></div>`);
+    const go=`<a href="#" onclick="switchTab('personas');return false" style="color:inherit;font-weight:600;text-decoration:underline">Ver en Personas →</a>`;
+    const baj=ps.filter(p=>!p.activo&&lgEntregados(lgDe(p.nombre)).some(x=>!x.dev));
+    if(baj.length) add('ad',`🔐 <strong>${baj.length} persona(s) dada(s) de baja</strong> con accesos a sistemas o herramientas sin devolver. ${go}`);
+    const iv=ps.filter(p=>p.activo&&lgInd(lgDe(p.nombre)).venc).length, ip=ps.filter(p=>p.activo&&lgInd(lgDe(p.nombre)).pend).length;
+    if(ip) add(iv?'ad':'aw',`🎓 <strong>${ip} inducción(es) de nuevos ingresos</strong> sin evaluación eficaz${iv?` (${iv} vencida/s)`:''}. ${go}`);
+    const d=ps.filter(p=>p.activo&&lgDocsFalt(lgDe(p.nombre)).length).length;
+    if(d) add('aw',`📄 <strong>${d} legajo(s)</strong> con documentación faltante o no conforme. ${go}`);
+  };
+  // alta: abre el legajo para cargar ingreso, documentación, accesos y herramientas
+  const _sp=savePerson;
+  savePerson=async function(){
+    const nuevo=!editPersonId, prev=editPersonId?(DB.personas.find(x=>x._id===editPersonId)||{}):null, prevNom=prev&&prev.nombre, prevAct=prev&&prev.activo;
+    await _sp();
+    if(prev&&prevNom&&prev.nombre!==prevNom&&PD.leg[lgKey(prevNom)]){const L=PD.leg[lgKey(prevNom)];L.nombre=prev.nombre;PD.leg[lgKey(prev.nombre)]=L;delete PD.leg[lgKey(prevNom)];pdPut(lgKey(prev.nombre),L);pdDel(lgKey(prevNom));}
+    if(nuevo){const n=pd$('pNombre').value.trim(),p=DB.personas.find(x=>x.nombre===n); if(p&&!lgDe(p.nombre)){abrirLegajo(p._id);pd$('lgFIng').value=lgHoy();lgIngresoCambio();toast('Completá el legajo del nuevo ingreso','i');}}
+    else if(prev&&prevAct&&!prev.activo) lgAvisoBaja(prev);
+  };
+  // baja: muestra lo que hay que recuperar / revocar
+  const _tp=togPerson;
+  togPerson=function(id){
+    const p=DB.personas?.find(x=>x._id===id); if(!p) return;
+    if(!p.activo) return _tp(id);
+    const pend=lgEntregados(lgDe(p.nombre)).filter(x=>!x.dev);
+    showConf(`¿Dar de baja a ${p.nombre}?`,pend.length?`ATENCIÓN: tiene ${pend.length} acceso(s)/herramienta(s) entregados: ${pend.map(x=>x.k).join(', ')}. Al confirmar se abre el legajo para registrar la devolución.`:'Quedará inactivo. Sus capacitaciones se mantienen.',()=>{
+      p.activo=false; saveDB(); const L=lgDe(p.nombre); if(L){L.baja={...(L.baja||{}),fecha:L.baja&&L.baja.fecha||lgHoy()};pdPut(lgKey(p.nombre),L);}
+      lgRefrescar(); lgAvisoBaja(p);});
+  };
+})();
+function lgAvisoBaja(p){
+  const pend=lgEntregados(lgDe(p.nombre)).filter(x=>!x.dev);
+  if(pend.length){toast(`⚠️ ${p.nombre}: ${pend.length} acceso(s)/herramienta(s) a recuperar`,'e');abrirLegajo(p._id,'lgSecBaja');}
+  else toast('Persona dada de baja','i');
+}
 </script>
 
 </body>
